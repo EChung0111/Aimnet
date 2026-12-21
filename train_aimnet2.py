@@ -91,13 +91,29 @@ def load_data(args):
 
     def load(path):
         dataset = SizeGroupedDataset(str(path), keys=inputs + targets)
+        groups = {}
         for n, group in dataset.items():
             for key, array in group.items():
                 if not np.isfinite(array).all():
                     raise ValueError(f"Nonfinite values in {path}/{n}/{key}")
-            if group["numbers"].dtype.kind not in "iu" or (group["numbers"] < 1).any():
-                raise ValueError(f"Expected positive integer atomic numbers in {path}/{n}")
-        return dataset
+            numbers = group["numbers"]
+            if numbers.dtype.kind not in "iu" or (numbers < 0).any() or (numbers > 118).any():
+                raise ValueError(f"Invalid atomic numbers in {path}/{n}")
+            group["numbers"] = numbers.astype(np.int32, copy=False)
+            # Older datasets padded smaller molecules with trailing zeros.
+            # Remove that padding before fitting atomic shifts and force losses.
+            sizes = np.count_nonzero(numbers, axis=1)
+            if np.any(sizes == 0) or np.any((numbers[:, :-1] == 0) & (numbers[:, 1:] != 0)):
+                raise ValueError(f"Expected atoms followed by optional zero padding in {path}/{n}")
+            if np.any(sizes < n):
+                logging.info("Removing trailing zero padding in %s/%s", path, n)
+            for size in np.unique(sizes):
+                rows = slice(None) if np.all(sizes == size) else sizes == size
+                values = {k: v[rows, :size] if v.ndim > 1 else v[rows] for k, v in group.items()}
+                if size in groups:
+                    values = {k: np.concatenate((groups[size][k], v)) for k, v in values.items()}
+                groups[int(size)] = values
+        return SizeGroupedDataset(groups)
 
     train = load(args.train)
     if args.val:

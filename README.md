@@ -56,6 +56,8 @@ The trainer reads the default train and validation files above. For one
 unsplit file, use `--train dataset.h5 --val-fraction 0.1`. The default
 starting model is `aimnet2-2025` and may download on first use. To work
 offline, supply `--model path/to/model.pt`.
+When loading older size-grouped files, the trainer removes trailing
+zero-padded atoms and regroups the frames by their actual atom counts.
 
 The molecular training model fits energy, forces and available atomic
 charges. It uses simple Coulomb interactions and ignores cell and stress
