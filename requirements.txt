@@ -1,0 +1,12 @@
+# Python 3.12. Install the PyTorch build for your hardware first.
+aimnet[ase,train]==0.2.0
+ase==3.28.0
+matmalib==0.4.3
+h5py>=3.12.1
+numpy
+matplotlib
+PyYAML
+rich>=13
+ipykernel
+jupyterlab
+# Packmol and PLUMED are separate native tools. See README.md.
